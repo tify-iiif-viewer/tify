@@ -20,6 +20,24 @@ describe('Support for native IIIF 3 manifests', () => {
 		cy.get('.tify-toc-link').should('have.length', 1);
 	});
 
+	it('keeps IIIF 3 range hierarchy explicit', () => {
+		const manifestUrl = `${Cypress.expose('iiifApiUrl')}/synthetic/iiif3-shared-page-ranges.json`;
+		const encodedParams = encodeURIComponent(JSON.stringify({
+			view: 'toc',
+		}));
+
+		cy.visit(`/?manifest=${manifestUrl}&tify=${encodedParams}`);
+
+		cy.get('.tify-toc > .tify-toc-list > .tify-toc-structure')
+			.should('have.length', 2);
+		cy.get('.tify-toc > .tify-toc-list > .tify-toc-structure > .tify-toc-link')
+			.eq(0)
+			.should('contain', 'Article');
+		cy.get('.tify-toc > .tify-toc-list > .tify-toc-structure > .tify-toc-link')
+			.eq(1)
+			.should('contain', 'Note');
+	});
+
 	it('displays attribution HTML', () => {
 		cy.visit(
 			`/?manifest=${Cypress.expose('iiifApiUrl')}/manifests/mskgent-8210.json`

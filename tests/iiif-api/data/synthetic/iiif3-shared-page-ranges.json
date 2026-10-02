@@ -1,0 +1,126 @@
+{
+	"@context": "http://iiif.io/api/presentation/3/context.json",
+	"id": "https://example.org/synthetic/iiif3-shared-page-ranges/manifest",
+	"type": "Manifest",
+	"label": {
+		"en": [
+			"IIIF 3 shared page ranges"
+		]
+	},
+	"items": [
+		{
+			"id": "https://example.org/synthetic/iiif3-shared-page-ranges/canvas/1",
+			"type": "Canvas",
+			"label": {
+				"en": [
+					"Page 1"
+				]
+			},
+			"width": 300,
+			"height": 400,
+			"items": [
+				{
+					"id": "https://example.org/synthetic/iiif3-shared-page-ranges/page/1",
+					"type": "AnnotationPage",
+					"items": [
+						{
+							"id": "https://example.org/synthetic/iiif3-shared-page-ranges/annotation/1",
+							"type": "Annotation",
+							"motivation": "painting",
+							"body": {
+								"id": "https://example.org/synthetic/iiif3-shared-page-ranges/image/1/full/max/0/default.jpg",
+								"type": "Image",
+								"format": "image/jpeg",
+								"width": 300,
+								"height": 400,
+								"service": [
+									{
+										"id": "https://example.org/synthetic/iiif3-shared-page-ranges/image/1",
+										"type": "ImageService3",
+										"profile": "level1"
+									}
+								]
+							},
+							"target": "https://example.org/synthetic/iiif3-shared-page-ranges/canvas/1"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "https://example.org/synthetic/iiif3-shared-page-ranges/canvas/2",
+			"type": "Canvas",
+			"label": {
+				"en": [
+					"Page 2"
+				]
+			},
+			"width": 300,
+			"height": 400,
+			"items": [
+				{
+					"id": "https://example.org/synthetic/iiif3-shared-page-ranges/page/2",
+					"type": "AnnotationPage",
+					"items": [
+						{
+							"id": "https://example.org/synthetic/iiif3-shared-page-ranges/annotation/2",
+							"type": "Annotation",
+							"motivation": "painting",
+							"body": {
+								"id": "https://example.org/synthetic/iiif3-shared-page-ranges/image/2/full/max/0/default.jpg",
+								"type": "Image",
+								"format": "image/jpeg",
+								"width": 300,
+								"height": 400,
+								"service": [
+									{
+										"id": "https://example.org/synthetic/iiif3-shared-page-ranges/image/2",
+										"type": "ImageService3",
+										"profile": "level1"
+									}
+								]
+							},
+							"target": "https://example.org/synthetic/iiif3-shared-page-ranges/canvas/2"
+						}
+					]
+				}
+			]
+		}
+	],
+	"structures": [
+		{
+			"id": "https://example.org/synthetic/iiif3-shared-page-ranges/range/article",
+			"type": "Range",
+			"label": {
+				"en": [
+					"Article"
+				]
+			},
+			"items": [
+				{
+					"id": "https://example.org/synthetic/iiif3-shared-page-ranges/canvas/1",
+					"type": "Canvas"
+				},
+				{
+					"id": "https://example.org/synthetic/iiif3-shared-page-ranges/canvas/2",
+					"type": "Canvas"
+				}
+			]
+		},
+		{
+			"id": "https://example.org/synthetic/iiif3-shared-page-ranges/range/note",
+			"type": "Range",
+			"label": {
+				"en": [
+					"Note"
+				]
+			},
+			"items": [
+				{
+					"id": "https://example.org/synthetic/iiif3-shared-page-ranges/canvas/2",
+					"type": "Canvas"
+				}
+			]
+		}
+	]
+}
