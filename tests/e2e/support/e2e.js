@@ -39,6 +39,8 @@ afterEach(() => {
 		},
 		{
 			exclude: [
+				// Vue DevTools overlay injected by `vite dev`
+				'#__vue-devtools-container__',
 				// Annotation overlays may contain duplicate IDs
 				'.openseadragon-canvas',
 				// Attribution may contain invalid HTML if the manifest provides such

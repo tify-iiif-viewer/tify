@@ -7,6 +7,7 @@ import vue from '@vitejs/plugin-vue';
 import banner from 'vite-plugin-banner';
 import eslint from 'vite-plugin-eslint';
 import sassGlobImport from 'vite-plugin-sass-glob-import';
+import vueDevTools from 'vite-plugin-vue-devtools';
 import unpluginIcons from 'unplugin-icons/vite'; // eslint-disable-line import/no-extraneous-dependencies
 import unpluginVueComponents from 'unplugin-vue-components/vite';
 
@@ -103,6 +104,7 @@ export default defineConfig({
 		}),
 		sassGlobImport(),
 		vue(),
+		vueDevTools(),
 		{
 			transformIndexHtml(html) {
 				return process.env.NODE_ENV !== 'production'
