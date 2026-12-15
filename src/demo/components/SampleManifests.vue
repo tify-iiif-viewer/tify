@@ -79,7 +79,7 @@ img {
 	filter: grayscale(.1);
 	margin: -1px;
 	opacity: .9;
-	transition: transform calc($td * 2);
+	transition: opacity $td, transform calc($td * 2);
 
 	a:active &,
 	a:focus &,
