@@ -2,6 +2,7 @@ import { computed, nextTick, reactive } from 'vue';
 
 import { upgrade } from '@iiif/parser/upgrader';
 
+import { getLinkedResourceId, isLinkBody } from '../modules/annotations';
 import { filterHtml } from '../modules/filter';
 import { parseCoordinatesString } from '../modules/parsing';
 import { createPromise } from '../modules/promise';
@@ -507,6 +508,7 @@ function Store(args = {}) {
 
 				resources.forEach(async (resource, index) => {
 					let html;
+					let targetPage;
 
 					const annotationId = resource.id
 						|| resource['@id']
@@ -520,30 +522,26 @@ function Store(args = {}) {
 					} else if (resource.resource?.label) {
 						html = `<i>${resource.resource.label}</i>`;
 					} else {
-						const items = [].concat(resource.body);
+						// IIIF 2 annotations use `resource` for the body
+						const items = [].concat(resource.body || resource.resource);
+
+						targetPage = items.map((item) => {
+							const linkedId = getLinkedResourceId(item);
+							const canvasIndex = linkedId
+								? store.manifest.items.findIndex(
+									(manifestCanvas) => manifestCanvas.id === linkedId,
+								)
+								: -1;
+							return canvasIndex + 1;
+						}).find((target) => target > 0) || 0;
+
 						const strings = await Promise.all(items.map(async (item) => {
 							if (item?.type === 'Image') {
 								return `<img src="${item.id}" alt="">`;
 							}
 
-							// Handle SpecificResource type (canvas/resource links)
-							// These are navigation links to other canvases, not text to fetch
-							// See: https://www.w3.org/TR/annotation-model/#specific-resources
-							if (item?.type === 'SpecificResource' && item?.source) {
-								const targetCanvasId = item.source.id || item.source['@id'];
-								if (targetCanvasId) {
-									// Find the page number for this canvas
-									const targetPage = store.manifest?.items?.findIndex(
-										(c) => c.id === targetCanvasId,
-									);
-									if (targetPage >= 0) {
-										// Return a clickable link that navigates to the target page
-										const label = store.localize(item.source.label) || `Page ${targetPage + 1}`;
-										return `<a href="#" class="tify-annotation-link" data-tify-page="${targetPage + 1}">${label}</a>`;
-									}
-								}
-								// If we can't find the target page, skip this body
-								// (don't try to fetch it as text)
+							if (isLinkBody(item)) {
+								// Represented by the link around the remaining text
 								return '';
 							}
 
@@ -555,24 +553,31 @@ function Store(args = {}) {
 								return item.body.value;
 							}
 
-							const url = item?.items?.[0].id
+							const url = item?.items?.[0]?.id
+								|| item?.items?.[0]?.['@id']
 								|| item?.body?.id
 								|| item?.body?.['@id']
-								|| item?.id;
+								|| item?.id
+								|| item?.['@id']
+								|| annotationId;
 
-							// Only fetch if we have an actual content URL
-							// Don't fall back to annotationId (which is just an identifier)
-							if (url && isValidUrl(url)) {
+							if (isValidUrl(url)) {
 								return store.fetchText(url);
 							}
 
 							return '';
 						}));
 
-						html = strings.join('<br>');
+						html = strings.filter((string) => string).join('<br>');
+
+						// Do not nest links when the annotation provides its own
+						if (targetPage && /<a[\s>]/i.test(html)) {
+							targetPage = 0;
+						}
 					}
 
-					if (!html) {
+					// A link-only annotation is valid, its text is rendered by the view
+					if (!html && !targetPage) {
 						return;
 					}
 
@@ -586,6 +591,10 @@ function Store(args = {}) {
 						id: annotationId,
 						html: filterHtml(html),
 					};
+
+					if (targetPage) {
+						annotation.targetPage = targetPage;
+					}
 
 					const coordinatesString = resource.on?.selector?.value
 						|| (typeof resource.on === 'string' ? resource.on : null)
