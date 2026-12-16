@@ -8,8 +8,8 @@ const dataDir = url.fileURLToPath(new URL('data', import.meta.url));
 const server = http.createServer();
 
 server.on('request', (req, res) => {
-	const { path } = url.parse(req.url);
-	const segments = path.split('/').slice(1) || [];
+	const { pathname } = new URL(req.url, 'http://127.0.0.1');
+	const segments = pathname.split('/').slice(1) || [];
 
 	function outputImage() {
 		const ext = segments?.at(-1)?.split('.')[1];
@@ -147,7 +147,7 @@ server.on('request', (req, res) => {
 		} else if (segments.at(-1) === 'info.json') {
 			outputJson('infos/default.json');
 		} else {
-			outputJson(path);
+			outputJson(pathname);
 		}
 	});
 });
