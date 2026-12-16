@@ -11,7 +11,7 @@ describe('Main', () => {
 		// Prevent the test from failing due to an uncaught exception (which is expected)
 		cy.on('uncaught:exception', () => false);
 
-		cy.visit(`/?manifest=${Cypress.expose('iiifApiUrl')}/manifests/invalid.json`);
+		cy.visit(`/?manifest=${Cypress.expose('iiifApiUrl')}/manifests/synthetic/invalid.json`);
 		cy.contains('Please provide a valid IIIF Presentation API manifest');
 	});
 
@@ -19,7 +19,7 @@ describe('Main', () => {
 		// Prevent the test from failing due to an uncaught exception (which is expected)
 		cy.on('uncaught:exception', () => false);
 
-		cy.visit(`/?manifest=${Cypress.expose('iiifApiUrl')}/manifests/not-json.json`);
+		cy.visit(`/?manifest=${Cypress.expose('iiifApiUrl')}/manifests/synthetic/not-json.json`);
 		cy.contains('Error loading IIIF manifest');
 	});
 
