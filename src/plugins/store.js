@@ -3,11 +3,100 @@ import { computed, nextTick, reactive } from 'vue';
 import { upgrade } from '@iiif/parser/upgrader';
 
 import { filterHtml } from '../modules/filter';
+import {
+	getServiceType, getSource, getType, isImageService, normalizeResource,
+} from '../modules/iiif';
 import { parseCoordinatesString } from '../modules/parsing';
 import { createPromise } from '../modules/promise';
 import { isValidPagesArray, isValidUrl } from '../modules/validation';
 
+function collectSpecificResources(manifest) {
+	const specificResources = new Map();
+
+	const collectResource = (resource) => {
+		if (!resource) {
+			return;
+		}
+
+		if (Array.isArray(resource)) {
+			resource.forEach(collectResource);
+			return;
+		}
+
+		if (typeof resource !== 'object') {
+			return;
+		}
+
+		if (getType(resource['@type'] ?? resource.type) === 'SpecificResource'
+			&& (resource.full || resource.source || resource.selector)) {
+			const id = resource['@id'] ?? resource.id;
+
+			if (typeof id === 'string') {
+				specificResources.set(id.trim(), {
+					// IIIF 2 uses `full`, Web Annotation uses `source`
+					source: resource.full ?? resource.source,
+					selector: resource.selector,
+				});
+			}
+		}
+
+		collectResource(resource.default);
+		collectResource(resource.item);
+	};
+
+	[].concat(manifest.sequences || []).forEach((sequence) => {
+		[].concat(sequence.canvases || []).forEach((canvas) => {
+			[].concat(canvas.images || []).forEach((image) => collectResource(image.resource));
+
+			[].concat(canvas.otherContent || []).forEach((annotationList) => {
+				[].concat(annotationList.resources || [])
+					.forEach((annotation) => collectResource(annotation.resource));
+			});
+		});
+	});
+
+	return specificResources;
+}
+
+function restoreSpecificResources(node, specificResources) {
+	if (!node || typeof node !== 'object') {
+		return;
+	}
+
+	if (Array.isArray(node)) {
+		node.forEach((item) => restoreSpecificResources(item, specificResources));
+		return;
+	}
+
+	if (getType(node.type ?? node['@type']) === 'SpecificResource') {
+		const id = node.id ?? node['@id'];
+		const original = typeof id === 'string' ? specificResources.get(id.trim()) : undefined;
+
+		if (original) {
+			if (!node.source && original.source) {
+				// eslint-disable-next-line no-param-reassign
+				node.source = normalizeResource(original.source);
+			}
+
+			if (!node.selector && original.selector) {
+				// eslint-disable-next-line no-param-reassign
+				node.selector = normalizeResource(original.selector);
+			}
+		}
+	}
+
+	Object.values(node).forEach((value) => restoreSpecificResources(value, specificResources));
+}
+
 function convertManifest(originalManifest) {
+	const isPresentation2 = originalManifest['@context']
+		=== 'http://iiif.io/api/presentation/2/context.json';
+
+	// @iiif/parser's v2 upgrader drops `full`/`source` and `selector` from
+	// oa:SpecificResource bodies, so keep them from the original manifest
+	// before upgrade() mutates it
+	const specificResources = isPresentation2 ? collectSpecificResources(originalManifest) : null;
+
 	// For IIIF 2: Some properties are erroneously converted, save for later
 	const {
 		license,
@@ -21,7 +110,7 @@ function convertManifest(originalManifest) {
 	const manifest = upgrade(originalManifest);
 
 	// Fix converted IIIF 2 manifests
-	if (originalManifest['@context'] === 'http://iiif.io/api/presentation/2/context.json') {
+	if (isPresentation2) {
 		[].concat(related || []).forEach((object) => {
 			manifest.homepage = manifest.homepage || [];
 			manifest.homepage.push(
@@ -64,6 +153,8 @@ function convertManifest(originalManifest) {
 
 		// Restore viewingDirection
 		manifest.viewingDirection = viewingDirection;
+
+		restoreSpecificResources(manifest, specificResources);
 	}
 
 	return manifest;
@@ -370,11 +461,14 @@ function Store(args = {}) {
 			}
 
 			const body = canvas.items?.[0]?.items?.[itemIndex]?.body;
-			const resource = body?.items ? body.items[layerIndex] : body;
-			const thumbnailService = thumbnail?.service || resource?.source?.service || resource?.service;
+			const { source, isUri } = getSource(body?.items ? body.items[layerIndex] : body) ?? {};
+			const thumbnailService = thumbnail?.service
+				|| source?.service
+				|| (isImageService(source) ? source : null);
 			if (thumbnailService) {
 				const service = [].concat(thumbnailService)[0];
-				const quality = ['ImageService2', 'ImageService3'].includes(service.type || service['@type'])
+				const quality = ['ImageService2', 'ImageService3']
+					.includes(getServiceType(service))
 					? 'default'
 					: 'native';
 				const id = service.id || service['@id'];
@@ -395,8 +489,8 @@ function Store(args = {}) {
 				return `${id}${slash}full/${width},/0/${quality}.${format}`;
 			}
 
-			if (resource?.type === 'Image') {
-				return thumbnail?.id || resource?.id;
+			if (isUri || getType(source?.type) === 'Image') {
+				return thumbnail?.id || source?.id;
 			}
 
 			return '';

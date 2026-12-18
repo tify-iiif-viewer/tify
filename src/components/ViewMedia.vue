@@ -1,7 +1,15 @@
 <script>
 import OpenSeadragon from 'openseadragon';
 
-import { parseCoordinatesString } from '../modules/parsing';
+import {
+	getContainedScale,
+	getImageApiTransform,
+	getRotatedSize,
+	getSource,
+	getStaticImageSize,
+	getTargetRect,
+	isImageService,
+} from '../modules/iiif';
 import { preventEvent } from '../modules/keyboard';
 import { createPromise } from '../modules/promise';
 
@@ -134,6 +142,63 @@ export default {
 		this.$store.rootElement.removeEventListener('keypress', this.onKeypress);
 	},
 	methods: {
+		getLayout({
+			tileSource, target, canvasWidth, canvasHeight, initialSize, isVertical,
+		}) {
+			const degrees = tileSource.degrees || 0;
+			const flipped = tileSource.flipped || false;
+			const hasRotation = degrees !== 0;
+			const dimension = isVertical ? 'height' : 'width';
+
+			const canvasTargetRect = getTargetRect(target, canvasWidth, canvasHeight);
+			const unrotatedWidth = tileSource.width / initialSize;
+			const unrotatedHeight = tileSource.height / initialSize;
+			const rotatedSize = getRotatedSize(unrotatedWidth, unrotatedHeight, degrees);
+
+			// Without `#xywh`, the whole canvas is the target. It only defines the
+			// display size of rotated content; the page stays in flow layout.
+			let targetRect = null;
+			if (canvasTargetRect) {
+				targetRect = {
+					x: canvasTargetRect.x / initialSize,
+					y: canvasTargetRect.y / initialSize,
+					width: canvasTargetRect.width / initialSize,
+					height: canvasTargetRect.height / initialSize,
+				};
+			} else if (hasRotation && canvasWidth && canvasHeight) {
+				targetRect = {
+					x: 0,
+					y: 0,
+					width: canvasWidth / initialSize,
+					height: canvasHeight / initialSize,
+				};
+			}
+
+			// A `#xywh` target is the rotated bounding box; OpenSeadragon rotates
+			// around the center of the unrotated content box, so fit the content
+			// into the target and keep its center aligned.
+			const scale = targetRect
+				? getContainedScale(
+					targetRect.width,
+					targetRect.height,
+					rotatedSize.width,
+					rotatedSize.height,
+				)
+				: 1;
+			const footprint = (targetRect || rotatedSize)[dimension];
+
+			return {
+				degrees,
+				flipped,
+				hasRotation,
+				hasTarget: !!canvasTargetRect,
+				targetRect,
+				contentWidth: unrotatedWidth * scale,
+				contentHeight: unrotatedHeight * scale,
+				footprint,
+				size: hasRotation ? footprint : tileSource[dimension] / initialSize,
+			};
+		},
 		initViewer(reset) {
 			// TODO: All tile sources could be added at once (sequence mode), but
 			// this required the correct resolution to be present in the manifest,
@@ -148,15 +213,39 @@ export default {
 				: this.$store.options.pages;
 
 			pages.filter((page) => page > 0).forEach((page, pageIndex) => {
+				const pageItem = this.$store.manifest.items[page - 1];
 				const pageTileSources = this.tileSources.filter(
 					(tileSource) => tileSource.$meta.page === page
 						&& tileSource.$meta.layerIndex === (this.$store.options.layers[pageIndex] || 0),
 				);
 
 				pageTileSources.forEach((tileSource, index) => {
-					initialSize = initialSize || tileSource[this.$store.isVertical ? 'height' : 'width'];
+					const { isVertical } = this.$store;
 
-					const size = tileSource[this.$store.isVertical ? 'height' : 'width'] / initialSize;
+					initialSize = initialSize || tileSource[isVertical ? 'height' : 'width'];
+
+					// TODO: This should never not be set, but in some rare
+					// cases index is out of bounds, throwing an error here.
+					// Need to investigate further, jury-rigged for now.
+					const { target } = pageItem.items?.[0]?.items?.[index] || {};
+					const {
+						degrees,
+						flipped,
+						hasRotation,
+						hasTarget,
+						targetRect,
+						contentWidth,
+						contentHeight,
+						footprint,
+						size,
+					} = this.getLayout({
+						tileSource,
+						target,
+						canvasWidth: pageItem.width,
+						canvasHeight: pageItem.height,
+						initialSize,
+						isVertical,
+					});
 
 					if ((this.$store.options.pages[0] === 0)
 						&& ((!this.$store.isReversed && page === 1)
@@ -167,8 +256,8 @@ export default {
 						sources.push({
 							opacity: 0,
 							tileSource,
-							[this.$store.isVertical ? 'y' : 'x']: 0,
-							[this.$store.isVertical ? 'height' : 'width']: size,
+							[isVertical ? 'y' : 'x']: 0,
+							[isVertical ? 'height' : 'width']: size,
 						});
 
 						totalSize += 1 + gapBetweenPages;
@@ -176,19 +265,42 @@ export default {
 
 					const source = {
 						tileSource,
-						[this.$store.isVertical ? 'y' : 'x']: totalSize,
-						[this.$store.isVertical ? 'height' : 'width']: size,
+						[isVertical ? 'y' : 'x']: totalSize,
+						[isVertical ? 'height' : 'width']: size,
 					};
 
-					// TODO: This should never not be set, but in some rare
-					// cases index is out of bounds, throwing an error here.
-					// Need to investigate further, jury-rigged for now.
-					const { target } = this.$store.manifest.items[page - 1].items[0]?.items[index] || {};
-					const coordinates = parseCoordinatesString(target?.id || target);
-					if (coordinates) {
-						[source.x, source.y, source.width] = coordinates.map((number) => number / initialSize);
+					if (hasRotation) {
+						if (hasTarget) {
+							source.x = targetRect.x + (targetRect.width / 2) - (contentWidth / 2);
+							source.y = targetRect.y + (targetRect.height / 2) - (contentHeight / 2);
+						} else {
+							source[isVertical ? 'y' : 'x'] = totalSize
+								+ ((footprint - (isVertical ? contentHeight : contentWidth)) / 2);
+							totalSize += footprint + gapBetweenPages;
+						}
+
+						source[isVertical ? 'height' : 'width'] = isVertical ? contentHeight : contentWidth;
+					} else if (hasTarget) {
+						source.x = targetRect.x;
+						source.y = targetRect.y;
+						source[isVertical ? 'height' : 'width'] = isVertical
+							? targetRect.height
+							: targetRect.width;
 					} else {
 						totalSize += size + gapBetweenPages;
+					}
+
+					if (degrees || flipped) {
+						// OpenSeadragon's TiledImage accepts `degrees`, but not
+						// `flipped`, so apply both after the image has been added.
+						source.success = ({ item }) => {
+							if (degrees) {
+								item.setRotation(degrees, true);
+							}
+							if (flipped) {
+								item.setFlip(true);
+							}
+						};
 					}
 
 					if ((this.$store.options.pages[0] === 0)
@@ -200,8 +312,8 @@ export default {
 						sources.push({
 							opacity: 0,
 							tileSource,
-							[this.$store.isVertical ? 'y' : 'x']: totalSize,
-							[this.$store.isVertical ? 'height' : 'width']: size,
+							[isVertical ? 'y' : 'x']: totalSize,
+							[isVertical ? 'height' : 'width']: size,
 						});
 					}
 
@@ -420,36 +532,65 @@ export default {
 						return;
 					}
 
-					const services = imageResource?.source?.service || imageResource?.service;
-					if (services) {
-						const service = [].concat(services)[0];
-						const id = service.id || service['@id'];
+					// IIIF ImageApiSelector rotation/mirror on a SpecificResource body is
+					// applied with OpenSeadragon's per-image rotation/flip, not via a
+					// server-side rotated request URL. P2 manifests are handled by the
+					// converter in store.js, which restores source/selector (from the
+					// v2 `full` property) dropped by @iiif/parser's upgrader.
+					const { degrees, flipped } = getImageApiTransform(imageResource);
+					const { source, isUri } = getSource(imageResource) ?? {};
+					const $meta = { page, itemIndex, layerIndex };
+
+					if (source && (isImageService(source) || isUri)) {
+						const service = [].concat(source.service ?? { id: source.id, type: source.type })[0];
+						const id = service?.id || service?.['@id'];
+						if (!id) {
+							this.$store.addError(`Image service missing for page ${page}`);
+							return;
+						}
+
 						const infoUrl = `${id}${id.at(-1) === '/' ? '' : '/'}info.json`;
+
 						infoPromises.push(
 							this.$store.fetchJson(infoUrl).then(
 								(infoItem) => ({
-									...infoItem,
-									$meta: { page, itemIndex, layerIndex },
+									...infoItem, degrees, flipped, $meta,
 								}),
 								(error) => {
-									let status;
-									if (error.response && error.response.statusText) {
-										status = error.response.statusText;
-									} else if (error.message) {
-										status = error.message;
+									if (!isUri) {
+										this.addInfoError(page, error);
+										return null;
 									}
 
-									this.$store.addError(`Error loading info file for page ${page}${status ? `: ${status}` : ''}`);
+									// A source given as URI may be a plain image rather than
+									// an image service, so fall back to the image itself
+									return getStaticImageSize(source.id).then((size) => {
+										if (!size) {
+											this.addInfoError(page, error);
+											return null;
+										}
+
+										return {
+											$meta,
+											degrees,
+											flipped,
+											type: 'image',
+											url: source.id,
+											...size,
+										};
+									});
 								},
 							),
 						);
-					} else if (imageResource?.id) {
+					} else if (source?.id) {
 						this.tileSources.push({
-							$meta: { page, itemIndex, layerIndex },
+							$meta,
+							degrees,
+							flipped,
 							type: 'image',
-							url: imageResource.id,
-							width: imageResource.width,
-							height: imageResource.height,
+							url: source.id,
+							width: source.width,
+							height: source.height,
 						});
 					}
 				});
@@ -486,6 +627,16 @@ export default {
 			} else if (imageResource) {
 				this.initViewer(reset);
 			}
+		},
+		addInfoError(page, error) {
+			let status;
+			if (error.response && error.response.statusText) {
+				status = error.response.statusText;
+			} else if (error.message) {
+				status = error.message;
+			}
+
+			this.$store.addError(`Error loading info file for page ${page}${status ? `: ${status}` : ''}`);
 		},
 		onKeydown(event) {
 			if (event.key === 'Escape') {

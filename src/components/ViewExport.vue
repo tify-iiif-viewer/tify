@@ -1,4 +1,8 @@
 <script>
+import {
+	getServiceType, getSource, getType, isImageService,
+} from '../modules/iiif';
+
 export default {
 	data() {
 		return {
@@ -23,34 +27,48 @@ export default {
 				const items = this.$store.manifest.items[page - 1].items?.[0]?.items;
 
 				items?.forEach((item, itemIndex) => {
-					const resources = item.body?.items || [item.body];
+					const resources = [].concat(item.body?.items ?? item.body ?? []).filter(Boolean);
 
-					resources.forEach((resource, layerIndex) => {
-						const format = resource.format?.split('/')[1]; // e.g. image/jpeg -> jpeg
+					resources.forEach((rawResource, layerIndex) => {
+						// A SpecificResource body (e.g. carrying an ImageApiSelector) has
+						// no id/format/service of its own; export always links to the
+						// untransformed original at .source
+						const { source, isUri } = getSource(rawResource) ?? {};
+						if (!source?.id) {
+							return;
+						}
+
+						const resourceType = getType(source.type ?? (isUri ? undefined : rawResource.type));
+						const isImage = resourceType === 'Image'
+							|| resourceType?.startsWith('ImageService')
+							|| isUri;
+						const idExtension = source.id.split(/[?#]/)[0]
+							.match(/\.([a-z0-9]{1,5})$/i)?.[1]?.toLowerCase();
+						const extension = source.format?.split('/')[1] ?? idExtension;
 
 						const medium = {
-							fileName: resource.id.split('/').at(-1),
-							format: format?.toUpperCase(),
-							label: resource.label,
-							type: resource.type,
-							url: resource.id,
+							fileName: source.id.split('/').at(-1),
+							format: extension?.toUpperCase(),
+							label: rawResource.label || source.label,
+							type: isImage ? 'Image' : (resourceType ?? rawResource.type),
+							url: source.id,
 							page,
 							itemIndex,
 							layerIndex,
 						};
 
-						if (resource.service) {
-							const service = [].concat(resource.service)[0];
-							const quality = ['ImageService2', 'ImageService3'].includes(service.type || service['@type'])
+						if (isImage && isImageService(source)) {
+							const service = [].concat(source.service ?? { id: source.id, type: source.type })[0];
+							const serviceType = getServiceType(service);
+							const serviceId = service.id || service['@id'];
+							const quality = ['ImageService2', 'ImageService3'].includes(serviceType)
 								? 'default'
 								: 'native';
-							const size = service.type === 'ImageService3'
-								? 'max'
-								: 'full';
-							const id = service.id || service['@id'];
+							const size = serviceType === 'ImageService3' ? 'max' : 'full';
+							const format = extension === 'jpeg' ? 'jpg' : (extension || 'jpg');
+							const slash = serviceId.at(-1) === '/' ? '' : '/';
 
-							const slash = id.at(-1) === '/' ? '' : '/';
-							medium.url = `${id}${slash}full/${size}/0/${quality}.${format === 'jpeg' ? 'jpg' : format}`;
+							medium.url = `${serviceId}${slash}full/${size}/0/${quality}.${format}`;
 						}
 
 						media.push(medium);
@@ -87,7 +105,7 @@ export default {
 			<ul class="tify-export-list">
 				<li
 					v-for="medium in media"
-					:key="medium.url"
+					:key="[medium.page, medium.itemIndex, medium.layerIndex].join('-')"
 				>
 					<!-- NOTE: The download attribute is only honored for same-origin URLs -->
 					<a

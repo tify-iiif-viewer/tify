@@ -224,3 +224,217 @@ describe('getFacingPage', () => {
 		expect(store2.getFacingPage(9)).toBe(0);
 	});
 });
+
+describe('convertManifest', () => {
+	const manifest2 = {
+		'@context': 'http://iiif.io/api/presentation/2/context.json',
+		'@id': 'http://example.org/manifest',
+		'@type': 'sc:Manifest',
+		label: 'Image API Selector',
+		sequences: [{
+			'@type': 'sc:Sequence',
+			canvases: [{
+				'@id': 'http://example.org/canvas/1',
+				'@type': 'sc:Canvas',
+				width: 2105,
+				height: 1523,
+				images: [{
+					'@id': 'http://example.org/annotation/1',
+					'@type': 'oa:Annotation',
+					motivation: 'sc:painting',
+					on: 'http://example.org/canvas/1',
+					resource: {
+						'@id': 'http://example.org/body/1',
+						'@type': 'oa:SpecificResource',
+						full: {
+							'@id': 'http://example.org/image.jpg',
+							'@type': 'dctypes:Image',
+							format: 'image/jpeg',
+							width: 1523,
+							height: 2105,
+							service: {
+								'@context': 'http://iiif.io/api/image/2/context.json',
+								'@id': 'http://example.org/iiif/1',
+								profile: 'http://iiif.io/api/image/2/level2.json',
+							},
+						},
+						selector: {
+							'@type': 'iiif:ImageApiSelector',
+							rotation: '90',
+							region: '10,20,30,40',
+							size: 'max',
+							quality: 'default',
+							format: 'jpg',
+						},
+					},
+				}],
+			}],
+		}],
+	};
+
+	it('restores source and selector of v2 SpecificResource bodies', () => {
+		const { body } = store.convertManifest(manifest2).items[0].items[0].items[0];
+
+		expect(body.type).toEqual('SpecificResource');
+		expect(body.source).toMatchObject({
+			id: 'http://example.org/image.jpg',
+			type: 'Image',
+			format: 'image/jpeg',
+			width: 1523,
+			height: 2105,
+		});
+		expect(body.source.service).toMatchObject({
+			id: 'http://example.org/iiif/1',
+			type: 'ImageService2',
+		});
+		expect(body.selector).toEqual({
+			type: 'ImageApiSelector',
+			rotation: '90',
+			region: '10,20,30,40',
+			size: 'max',
+			quality: 'default',
+			format: 'jpg',
+		});
+	});
+
+	it('does not modify IIIF 3 manifests', () => {
+		const manifest3 = {
+			'@context': 'http://iiif.io/api/presentation/3/context.json',
+			id: 'http://example.org/manifest',
+			type: 'Manifest',
+			label: { en: ['Image API Selector'] },
+			items: [{
+				id: 'http://example.org/canvas/1',
+				type: 'Canvas',
+				width: 1000,
+				height: 1000,
+				items: [{
+					id: 'http://example.org/page/1',
+					type: 'AnnotationPage',
+					items: [{
+						id: 'http://example.org/annotation/1',
+						type: 'Annotation',
+						motivation: 'painting',
+						body: {
+							id: 'http://example.org/body/1',
+							type: 'SpecificResource',
+							source: {
+								id: 'http://example.org/image.jpg',
+								type: 'Image',
+								format: 'image/jpeg',
+								width: 1000,
+								height: 1000,
+							},
+							selector: {
+								type: 'ImageApiSelector',
+								rotation: '90',
+							},
+						},
+						target: 'http://example.org/canvas/1',
+					}],
+				}],
+			}],
+		};
+
+		const input = structuredClone(manifest3);
+
+		expect(store.convertManifest(manifest3)).toEqual(input);
+	});
+});
+
+describe('getThumbnailUrl', () => {
+	const manifest3 = {
+		'@context': 'http://iiif.io/api/presentation/3/context.json',
+		id: 'http://example.org/manifest',
+		type: 'Manifest',
+		label: { en: ['Image API Selector'] },
+		items: [{
+			id: 'http://example.org/canvas/1',
+			type: 'Canvas',
+			width: 1000,
+			height: 1000,
+			items: [{
+				id: 'http://example.org/page/1',
+				type: 'AnnotationPage',
+				items: [{
+					id: 'http://example.org/annotation/1',
+					type: 'Annotation',
+					motivation: 'painting',
+					body: {
+						id: 'http://example.org/body/1',
+						type: 'SpecificResource',
+						source: {
+							id: 'http://example.org/image.jpg',
+							type: 'Image',
+							format: 'image/jpeg',
+							width: 1000,
+							height: 1000,
+						},
+						selector: {
+							type: 'ImageApiSelector',
+							rotation: '90',
+						},
+					},
+					target: 'http://example.org/canvas/1',
+				}],
+			}],
+		}, {
+			id: 'http://example.org/canvas/2',
+			type: 'Canvas',
+			width: 1000,
+			height: 1000,
+			items: [{
+				id: 'http://example.org/page/2',
+				type: 'AnnotationPage',
+				items: [{
+					id: 'http://example.org/annotation/2',
+					type: 'Annotation',
+					motivation: 'painting',
+					body: {
+						id: 'http://example.org/sound.mp3',
+						type: 'Sound',
+						format: 'audio/mpeg',
+					},
+					target: 'http://example.org/canvas/2',
+				}],
+			}],
+		}],
+	};
+
+	const app4 = { config: { globalProperties: {} } };
+	store.install(app4, { manifest: store.convertManifest(manifest3) });
+	const store4 = app4.config.globalProperties.$store;
+
+	it('uses the image service of a SpecificResource source', () => {
+		const serviceManifest = JSON.parse(JSON.stringify(manifest3));
+		serviceManifest.items[0].items[0].items[0].body.source.service = [{
+			id: 'http://example.org/iiif/1',
+			type: 'ImageService3',
+		}];
+
+		const app5 = { config: { globalProperties: {} } };
+		store.install(app5, { manifest: store.convertManifest(serviceManifest) });
+
+		expect(app5.config.globalProperties.$store.getThumbnailUrl(1, 100))
+			.toEqual('http://example.org/iiif/1/full/100,/0/default.jpg');
+	});
+
+	it('falls back to the image of a SpecificResource source', () => {
+		expect(store4.getThumbnailUrl(1, 100)).toEqual('http://example.org/image.jpg');
+	});
+
+	it('uses a source given as URI', () => {
+		const uriManifest = JSON.parse(JSON.stringify(manifest3));
+		uriManifest.items[0].items[0].items[0].body.source = 'http://example.org/images/plate.jpg';
+
+		const app6 = { config: { globalProperties: {} } };
+		store.install(app6, { manifest: store.convertManifest(uriManifest) });
+
+		expect(app6.config.globalProperties.$store.getThumbnailUrl(1, 100))
+			.toEqual('http://example.org/images/plate.jpg');
+	});
+
+	it('returns an empty string for unsupported resources', () => {
+		expect(store4.getThumbnailUrl(2, 100)).toEqual('');
+	});
+});
