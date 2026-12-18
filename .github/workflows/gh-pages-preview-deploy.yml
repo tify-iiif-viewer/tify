@@ -1,0 +1,51 @@
+name: Deploy PR preview
+
+on:
+  workflow_run:
+    workflows: [Build PR preview]
+    types: [completed]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: gh-pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download build
+        uses: actions/download-artifact@v5
+        with:
+          name: pr-preview
+          path: pr-preview
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Read PR number
+        id: pr
+        run: |
+          pr="$(tr -d '[:space:]' < pr-preview/pr-number.txt)"
+          if [[ ! "$pr" =~ ^[0-9]+$ ]]; then
+            echo "Invalid PR number: $pr" >&2
+            exit 1
+          fi
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: pr-preview/dist-ci
+          target-folder: ${{ steps.pr.outputs.number }}
