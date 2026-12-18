@@ -1,0 +1,34 @@
+name: Build PR preview
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install and build
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          echo BASE=/tify/$PR_NUMBER >> .env
+          echo HASHED=1 >> .env
+          echo OUTDIR=./dist-ci >> .env
+          npm ci
+          npm run build
+          mkdir -p artifact
+          mv dist-ci artifact/dist-ci
+          echo "$PR_NUMBER" > artifact/pr-number.txt
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-preview
+          path: artifact
+          if-no-files-found: error
