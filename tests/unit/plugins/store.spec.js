@@ -196,6 +196,150 @@ describe('goToPreviousSection', () => {
 	});
 });
 
+describe('structures', () => {
+	const range = (id, canvases, within) => ({
+		'@id': `https://example.org/range/${id}`,
+		'@type': 'sc:Range',
+		label: id.toUpperCase(),
+		canvases: canvases.map((number) => `https://example.org/canvas/${number}`),
+		...(within ? { within: `https://example.org/range/${within}` } : {}),
+	});
+	const createManifest = (structures) => ({
+		'@context': 'http://iiif.io/api/presentation/2/context.json',
+		'@id': 'https://example.org/manifest',
+		'@type': 'sc:Manifest',
+		label: 'Test',
+		sequences: [{
+			'@id': 'https://example.org/sequence',
+			'@type': 'sc:Sequence',
+			canvases: [1, 2, 3].map((number) => ({
+				'@id': `https://example.org/canvas/${number}`,
+				'@type': 'sc:Canvas',
+				label: `Page ${number}`,
+				width: 100,
+				height: 100,
+			})),
+		}],
+		structures,
+	});
+	const createIiif3Manifest = (structures) => ({
+		'@context': 'http://iiif.io/api/presentation/3/context.json',
+		id: 'https://example.org/manifest',
+		type: 'Manifest',
+		label: { en: ['Test'] },
+		items: [1, 2, 3].map((number) => ({
+			id: `https://example.org/canvas/${number}`,
+			type: 'Canvas',
+			label: { en: [`Page ${number}`] },
+			width: 100,
+			height: 100,
+			items: [],
+		})),
+		structures,
+	});
+	const iiif3Range = (id, canvases) => ({
+		id: `https://example.org/range/${id}`,
+		type: 'Range',
+		label: { en: [id.toUpperCase()] },
+		items: canvases.map((number) => ({
+			id: `https://example.org/canvas/${number}`,
+			type: 'Canvas',
+		})),
+	});
+
+	it('removes all inferred child ranges from the top level', () => {
+		const app = { config: { globalProperties: {} } };
+		store.install(app, {
+			manifest: createManifest([
+				range('a', [1, 2, 3]),
+				range('b', [1]),
+				range('c', [2]),
+			]),
+		});
+
+		const { structures } = app.config.globalProperties.$store;
+
+		expect(structures.map((structure) => structure.id)).toEqual([
+			'https://example.org/range/a',
+		]);
+		expect(
+			structures[0].items
+				.filter((item) => item.type === 'Range')
+				.map((item) => item.id),
+		).toEqual([
+			'https://example.org/range/b',
+			'https://example.org/range/c',
+		]);
+	});
+
+	it('nests discontinuous ranges by canvas membership', () => {
+		const app = { config: { globalProperties: {} } };
+		store.install(app, {
+			manifest: createManifest([
+				range('article', [1, 3]),
+				range('footnote', [3]),
+				range('interleaved', [2]),
+			]),
+		});
+
+		const { structures } = app.config.globalProperties.$store;
+
+		expect(structures.map((structure) => structure.id)).toEqual([
+			'https://example.org/range/article',
+			'https://example.org/range/interleaved',
+		]);
+		expect(
+			structures[0].items
+				.filter((item) => item.type === 'Range')
+				.map((item) => item.id),
+		).toEqual([
+			'https://example.org/range/footnote',
+		]);
+	});
+
+	it('keeps IIIF 3 range hierarchy explicit', () => {
+		const app = { config: { globalProperties: {} } };
+		store.install(app, {
+			manifest: createIiif3Manifest([
+				iiif3Range('article', [1, 2]),
+				iiif3Range('note', [2]),
+			]),
+		});
+
+		const { structures } = app.config.globalProperties.$store;
+
+		expect(structures.map((structure) => structure.id)).toEqual([
+			'https://example.org/range/article',
+			'https://example.org/range/note',
+		]);
+	});
+
+	it('uses "within" relations before inferring hierarchy', () => {
+		const app = { config: { globalProperties: {} } };
+		store.install(app, {
+			manifest: createManifest([
+				range('c', [2]),
+				range('b', [1], 'a'),
+				range('a', [1, 2, 3]),
+			]),
+		});
+
+		const { structures } = app.config.globalProperties.$store;
+
+		expect(structures.map((structure) => structure.id)).toEqual([
+			'https://example.org/range/c',
+			'https://example.org/range/a',
+		]);
+		expect(
+			structures[1].items
+				.filter((item) => item.type === 'Range')
+				.map((item) => item.id),
+		).toEqual([
+			'https://example.org/range/b',
+		]);
+	});
+});
+
 describe('getFacingPage', () => {
 	it('returns 0 for the first page', () => {
 		expect(store2.getFacingPage(1)).toBe(0);

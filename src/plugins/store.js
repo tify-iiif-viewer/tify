@@ -7,6 +7,34 @@ import { parseCoordinatesString } from '../modules/parsing';
 import { createPromise } from '../modules/promise';
 import { isValidPagesArray, isValidUrl } from '../modules/validation';
 
+// Marks manifests converted from IIIF 2, whose range hierarchy must be inferred
+const isConvertedFromIiif2 = Symbol('isConvertedFromIiif2');
+// Preserves IIIF 2 range hierarchy ("within"), which is lost during conversion
+const rangeParents = Symbol('rangeParents');
+
+function isSubset(subset, superset) {
+	let result = subset.size > 0;
+	subset.forEach((id) => {
+		result = result && superset.has(id);
+	});
+	return result;
+}
+
+function getRangeParents(manifest) {
+	const parents = new Map();
+
+	[].concat(manifest.structures || []).forEach((structure) => {
+		const [within] = [].concat(structure.within || []);
+		const parentId = typeof within === 'string' ? within : within?.['@id'];
+
+		if (structure['@id'] && parentId) {
+			parents.set(structure['@id'], parentId);
+		}
+	});
+
+	return parents;
+}
+
 function convertManifest(originalManifest) {
 	// For IIIF 2: Some properties are erroneously converted, save for later
 	const {
@@ -16,12 +44,18 @@ function convertManifest(originalManifest) {
 		viewingDirection,
 	} = originalManifest;
 
+	const isIiif2 = originalManifest['@context'] === 'http://iiif.io/api/presentation/2/context.json';
+	const rangeParentById = isIiif2 ? getRangeParents(originalManifest) : null;
+
 	// Convert IIIF 2 manifest to IIIF 3 (IIIF 3 remains unchanged)
 	// NOTE: originalManifest may be modified during conversion
 	const manifest = upgrade(originalManifest);
 
 	// Fix converted IIIF 2 manifests
-	if (originalManifest['@context'] === 'http://iiif.io/api/presentation/2/context.json') {
+	if (isIiif2) {
+		manifest[isConvertedFromIiif2] = true;
+		manifest[rangeParents] = rangeParentById;
+
 		[].concat(related || []).forEach((object) => {
 			manifest.homepage = manifest.homepage || [];
 			manifest.homepage.push(
@@ -208,21 +242,92 @@ function Store(args = {}) {
 				mappedStructures.push(structure);
 			}
 
+			// IIIF 3 expresses range hierarchy explicitly, so top-level ranges are
+			// shown as they are
+			if (!store.manifest[isConvertedFromIiif2]) {
+				return mappedStructures;
+			}
+
+			// IIIF 2 manifests often express range hierarchy via "within", which is
+			// lost during conversion
+			const withinParents = store.manifest[rangeParents];
 			let maxLevel = 0;
-			for (let i = 0; i < mappedStructures.length; i += 1) {
-				const structure = mappedStructures[i];
 
-				for (let j = i + 1; j < mappedStructures.length; j += 1) {
-					const structure2 = mappedStructures[j];
+			if (withinParents?.size) {
+				const structuresById = new Map(
+					mappedStructures.map((structure) => [structure.id, structure]),
+				);
+				const getParentId = (id) => {
+					const parentId = withinParents.get(id);
+					return parentId && structuresById.has(parentId) ? parentId : null;
+				};
+				const structureParents = new Map();
 
-					if (structure2.firstPage >= structure.firstPage
-						&& structure2.lastPage <= structure.lastPage
-					) {
-						structure.items = (structure.items || []).filter((item) => item.label);
-						structure.items.push(structure2);
+				mappedStructures.forEach((structure) => {
+					const parentId = getParentId(structure.id);
+					if (!parentId || parentId === structure.id) {
+						return;
+					}
 
-						structure2.level += 1;
-						maxLevel = Math.max(maxLevel, structure2.level);
+					const seen = new Set([structure.id]);
+					let ancestorId = parentId;
+					while (ancestorId && !seen.has(ancestorId)) {
+						seen.add(ancestorId);
+						ancestorId = getParentId(ancestorId);
+					}
+
+					if (!ancestorId) {
+						structureParents.set(structure.id, parentId);
+					}
+				});
+
+				const depths = new Map();
+				const getDepth = (id) => {
+					if (depths.has(id)) {
+						return depths.get(id);
+					}
+
+					const parentId = structureParents.get(id);
+					const depth = parentId ? getDepth(parentId) + 1 : 0;
+					depths.set(id, depth);
+					return depth;
+				};
+
+				for (let i = 0; i < mappedStructures.length; i += 1) {
+					const structure = mappedStructures[i];
+					const parentId = structureParents.get(structure.id);
+					const parent = parentId && structuresById.get(parentId);
+
+					if (parent) {
+						parent.items = (parent.items || []).filter((item) => item.label);
+						parent.items.push(structure);
+					}
+
+					structure.level = getDepth(structure.id);
+					maxLevel = Math.max(maxLevel, structure.level);
+				}
+			} else {
+				// Without "within", nesting is inferred: a range is nested in another
+				// if all of its items are also items of the other range. Note that
+				// ranges may be discontinuous, e.g. text pages plus plates at the end
+				// of a volume, so comparing first and last pages is not sufficient.
+				const itemIds = mappedStructures.map((structure) => new Set(
+					(structure.items || []).map((item) => item.id),
+				));
+
+				for (let i = 0; i < mappedStructures.length; i += 1) {
+					const structure = mappedStructures[i];
+
+					for (let j = i + 1; j < mappedStructures.length; j += 1) {
+						const structure2 = mappedStructures[j];
+
+						if (isSubset(itemIds[j], itemIds[i])) {
+							structure.items = (structure.items || []).filter((item) => item.label);
+							structure.items.push(structure2);
+
+							structure2.level += 1;
+							maxLevel = Math.max(maxLevel, structure2.level);
+						}
 					}
 				}
 			}
@@ -235,6 +340,7 @@ function Store(args = {}) {
 
 					if (structure.level > level) {
 						structures.splice(i, 1);
+						i -= 1;
 					} else if (structure.items) {
 						removeIllegitimateChildren(structure.items, level + 1);
 					}

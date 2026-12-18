@@ -1,0 +1,122 @@
+{
+	"@context": "http://iiif.io/api/presentation/2/context.json",
+	"@id": "https://example.org/synthetic/discontinuous-ranges/manifest",
+	"@type": "sc:Manifest",
+	"label": "Discontinuous ranges",
+	"sequences": [
+		{
+			"@id": "https://example.org/synthetic/discontinuous-ranges/sequence",
+			"@type": "sc:Sequence",
+			"canvases": [
+				{
+					"@id": "https://example.org/synthetic/discontinuous-ranges/canvas/1",
+					"@type": "sc:Canvas",
+					"label": "Page 1",
+					"width": 300,
+					"height": 400,
+					"images": [
+						{
+							"@id": "https://example.org/synthetic/discontinuous-ranges/annotation/1",
+							"@type": "oa:Annotation",
+							"motivation": "sc:painting",
+							"on": "https://example.org/synthetic/discontinuous-ranges/canvas/1",
+							"resource": {
+								"@id": "https://example.org/synthetic/discontinuous-ranges/image/1",
+								"@type": "dctypes:Image",
+								"format": "image/jpeg",
+								"width": 300,
+								"height": 400,
+								"service": {
+									"@context": "http://iiif.io/api/image/2/context.json",
+									"@id": "https://example.org/synthetic/discontinuous-ranges/image/1",
+									"profile": "http://iiif.io/api/image/2/level1.json"
+								}
+							}
+						}
+					]
+				},
+				{
+					"@id": "https://example.org/synthetic/discontinuous-ranges/canvas/2",
+					"@type": "sc:Canvas",
+					"label": "Page 2",
+					"width": 300,
+					"height": 400,
+					"images": [
+						{
+							"@id": "https://example.org/synthetic/discontinuous-ranges/annotation/2",
+							"@type": "oa:Annotation",
+							"motivation": "sc:painting",
+							"on": "https://example.org/synthetic/discontinuous-ranges/canvas/2",
+							"resource": {
+								"@id": "https://example.org/synthetic/discontinuous-ranges/image/2",
+								"@type": "dctypes:Image",
+								"format": "image/jpeg",
+								"width": 300,
+								"height": 400,
+								"service": {
+									"@context": "http://iiif.io/api/image/2/context.json",
+									"@id": "https://example.org/synthetic/discontinuous-ranges/image/2",
+									"profile": "http://iiif.io/api/image/2/level1.json"
+								}
+							}
+						}
+					]
+				},
+				{
+					"@id": "https://example.org/synthetic/discontinuous-ranges/canvas/3",
+					"@type": "sc:Canvas",
+					"label": "Page 3",
+					"width": 300,
+					"height": 400,
+					"images": [
+						{
+							"@id": "https://example.org/synthetic/discontinuous-ranges/annotation/3",
+							"@type": "oa:Annotation",
+							"motivation": "sc:painting",
+							"on": "https://example.org/synthetic/discontinuous-ranges/canvas/3",
+							"resource": {
+								"@id": "https://example.org/synthetic/discontinuous-ranges/image/3",
+								"@type": "dctypes:Image",
+								"format": "image/jpeg",
+								"width": 300,
+								"height": 400,
+								"service": {
+									"@context": "http://iiif.io/api/image/2/context.json",
+									"@id": "https://example.org/synthetic/discontinuous-ranges/image/3",
+									"profile": "http://iiif.io/api/image/2/level1.json"
+								}
+							}
+						}
+					]
+				}
+			]
+		}
+	],
+	"structures": [
+		{
+			"@id": "https://example.org/synthetic/discontinuous-ranges/range/article",
+			"@type": "sc:Range",
+			"label": "Article",
+			"canvases": [
+				"https://example.org/synthetic/discontinuous-ranges/canvas/1",
+				"https://example.org/synthetic/discontinuous-ranges/canvas/3"
+			]
+		},
+		{
+			"@id": "https://example.org/synthetic/discontinuous-ranges/range/footnote",
+			"@type": "sc:Range",
+			"label": "Footnote",
+			"canvases": [
+				"https://example.org/synthetic/discontinuous-ranges/canvas/3"
+			]
+		},
+		{
+			"@id": "https://example.org/synthetic/discontinuous-ranges/range/middle",
+			"@type": "sc:Range",
+			"label": "Middle",
+			"canvases": [
+				"https://example.org/synthetic/discontinuous-ranges/canvas/2"
+			]
+		}
+	]
+}

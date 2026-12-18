@@ -59,6 +59,54 @@ describe('TOC', () => {
 		cy.contains('Recursionsformeln').should('be.visible');
 	});
 
+	it('uses IIIF 2 within relations for range hierarchy', () => {
+		const manifestUrl = `${Cypress.expose('iiifApiUrl')}/manifests/gdz-DE_611_BF_5619_1801_1806.json`;
+		const encodedParams = encodeURIComponent(JSON.stringify({
+			view: 'toc',
+		}));
+
+		cy.visit(`/?manifest=${manifestUrl}&tify=${encodedParams}`);
+
+		cy.get('.tify-toc > .tify-toc-list > .tify-toc-structure')
+			.should('have.length', 5);
+		cy.get('.tify-toc > .tify-toc-list > .tify-toc-structure > .tify-toc-link')
+			.first()
+			.should('contain', '[Aktenvermerke zu den Sendungen des Barons von Asch] : 1801');
+		cy.get('.tify-toc > .tify-toc-list > .tify-toc-structure > .tify-toc-link')
+			.last()
+			.should('contain', '[Aktenvermerke zu Anfragen des Barons von Asch] : Asch\'s Correspondenz (Schluss)');
+	});
+
+	it('nests discontinuous ranges by canvas membership', () => {
+		const manifestUrl = `${Cypress.expose('iiifApiUrl')}/synthetic/discontinuous-ranges.json`;
+		const encodedParams = encodeURIComponent(JSON.stringify({
+			view: 'toc',
+		}));
+
+		cy.visit(`/?manifest=${manifestUrl}&tify=${encodedParams}`);
+
+		cy.get('.tify-toc > .tify-toc-list > .tify-toc-structure')
+			.should('have.length', 2);
+		cy.get('.tify-toc > .tify-toc-list > .tify-toc-structure > .tify-toc-link')
+			.eq(0)
+			.should('contain', 'Article');
+		cy.get('.tify-toc > .tify-toc-list > .tify-toc-structure > .tify-toc-link')
+			.eq(1)
+			.should('contain', 'Middle');
+
+		cy.get('.tify-toc > .tify-toc-list > .tify-toc-structure')
+			.first()
+			.children('.tify-toc-toggle')
+			.click();
+		cy.get('.tify-toc > .tify-toc-list > .tify-toc-structure')
+			.first()
+			.children('.tify-toc-list')
+			.children('.tify-toc-structure')
+			.should('have.length', 1)
+			.children('.tify-toc-link')
+			.should('contain', 'Footnote');
+	});
+
 	it('highlights all current levels', () => {
 		const manifestUrl = `${Cypress.expose('iiifApiUrl')}/manifests/gdz-HANS_DE_7_w042081.json`;
 		cy.visit(`/?manifest=${manifestUrl}`);
