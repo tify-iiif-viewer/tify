@@ -2,6 +2,7 @@ import { computed, nextTick, reactive } from 'vue';
 
 import { upgrade } from '@iiif/parser/upgrader';
 
+import { getLinkedResourceId, isLinkBody } from '../modules/annotations';
 import { filterHtml } from '../modules/filter';
 import { parseCoordinatesString } from '../modules/parsing';
 import { createPromise } from '../modules/promise';
@@ -507,6 +508,7 @@ function Store(args = {}) {
 
 				resources.forEach(async (resource, index) => {
 					let html;
+					let targetPage;
 
 					const annotationId = resource.id
 						|| resource['@id']
@@ -520,10 +522,27 @@ function Store(args = {}) {
 					} else if (resource.resource?.label) {
 						html = `<i>${resource.resource.label}</i>`;
 					} else {
-						const items = [].concat(resource.body);
+						// IIIF 2 annotations use `resource` for the body
+						const items = [].concat(resource.body || resource.resource);
+
+						targetPage = items.map((item) => {
+							const linkedId = getLinkedResourceId(item);
+							const canvasIndex = linkedId
+								? store.manifest.items.findIndex(
+									(manifestCanvas) => manifestCanvas.id === linkedId,
+								)
+								: -1;
+							return canvasIndex + 1;
+						}).find((target) => target > 0) || 0;
+
 						const strings = await Promise.all(items.map(async (item) => {
 							if (item?.type === 'Image') {
 								return `<img src="${item.id}" alt="">`;
+							}
+
+							if (isLinkBody(item)) {
+								// Represented by the link around the remaining text
+								return '';
 							}
 
 							if (item?.value) {
@@ -534,10 +553,12 @@ function Store(args = {}) {
 								return item.body.value;
 							}
 
-							const url = item?.items?.[0].id
+							const url = item?.items?.[0]?.id
+								|| item?.items?.[0]?.['@id']
 								|| item?.body?.id
 								|| item?.body?.['@id']
 								|| item?.id
+								|| item?.['@id']
 								|| annotationId;
 
 							if (isValidUrl(url)) {
@@ -547,10 +568,16 @@ function Store(args = {}) {
 							return '';
 						}));
 
-						html = strings.join('<br>');
+						html = strings.filter((string) => string).join('<br>');
+
+						// Do not nest links when the annotation provides its own
+						if (targetPage && /<a[\s>]/i.test(html)) {
+							targetPage = 0;
+						}
 					}
 
-					if (!html) {
+					// A link-only annotation is valid, its text is rendered by the view
+					if (!html && !targetPage) {
 						return;
 					}
 
@@ -564,6 +591,10 @@ function Store(args = {}) {
 						id: annotationId,
 						html: filterHtml(html),
 					};
+
+					if (targetPage) {
+						annotation.targetPage = targetPage;
+					}
 
 					const coordinatesString = resource.on?.selector?.value
 						|| (typeof resource.on === 'string' ? resource.on : null)

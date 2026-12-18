@@ -73,7 +73,24 @@ export default {
 						class="tify-text-item"
 						:class="{ '-current': $store.options.annotationId === annotation.id }"
 					>
+						<a
+							v-if="annotation.targetPage"
+							class="tify-text-toggle -link"
+							href="#"
+							@click.prevent="$store.setPage(annotation.targetPage)"
+						>
+							<div
+								v-if="annotation.html"
+								v-html="filterHtml(annotation.html)"
+							/>
+							<PageName
+								v-else
+								:number="annotation.targetPage"
+								wrap
+							/>
+						</a>
 						<div
+							v-else
 							role="button"
 							tabindex="0"
 							class="tify-text-toggle"

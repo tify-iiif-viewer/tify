@@ -1,0 +1,80 @@
+{
+	"@context": "http://iiif.io/api/presentation/2/context.json",
+	"@id": "http://localhost/linking-annotation-v2",
+	"@type": "sc:Manifest",
+	"label": "Test Manifest: IIIF 2 canvas linking annotations",
+	"description": "A IIIF 2 test manifest with a linking annotation that references another canvas",
+	"sequences": [
+		{
+			"@id": "http://localhost/linking-annotation-v2/sequence",
+			"@type": "sc:Sequence",
+			"canvases": [
+				{
+					"@id": "http://localhost/linking-annotation-v2/canvas-001",
+					"@type": "sc:Canvas",
+					"label": "001",
+					"height": 1000,
+					"width": 800,
+					"images": [
+						{
+							"@id": "http://localhost/linking-annotation-v2/canvas-001/image",
+							"@type": "oa:Annotation",
+							"motivation": "sc:painting",
+							"resource": {
+								"@id": "http://localhost/images/canvas-001/800,1000/0/default.jpg",
+								"@type": "dctypes:Image",
+								"format": "image/jpeg",
+								"height": 1000,
+								"width": 800
+							},
+							"on": "http://localhost/linking-annotation-v2/canvas-001"
+						}
+					],
+					"otherContent": [
+						{
+							"@id": "http://localhost/linking-annotation-v2/canvas-001/annotations",
+							"@type": "sc:AnnotationList",
+							"resources": [
+								{
+									"@id": "http://localhost/linking-annotation-v2/canvas-001/link-to-page-2",
+									"@type": "oa:Annotation",
+									"motivation": "oa:linking",
+									"resource": {
+										"@id": "http://localhost/linking-annotation-v2/canvas-002",
+										"@type": "sc:Canvas",
+										"label": "002",
+										"height": 1000,
+										"width": 800
+									},
+									"on": "http://localhost/linking-annotation-v2/canvas-001"
+								}
+							]
+						}
+					]
+				},
+				{
+					"@id": "http://localhost/linking-annotation-v2/canvas-002",
+					"@type": "sc:Canvas",
+					"label": "002",
+					"height": 1000,
+					"width": 800,
+					"images": [
+						{
+							"@id": "http://localhost/linking-annotation-v2/canvas-002/image",
+							"@type": "oa:Annotation",
+							"motivation": "sc:painting",
+							"resource": {
+								"@id": "http://localhost/images/canvas-002/800,1000/0/default.jpg",
+								"@type": "dctypes:Image",
+								"format": "image/jpeg",
+								"height": 1000,
+								"width": 800
+							},
+							"on": "http://localhost/linking-annotation-v2/canvas-002"
+						}
+					]
+				}
+			]
+		}
+	]
+}

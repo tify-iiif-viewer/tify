@@ -42,6 +42,15 @@
 		}
 	}
 
+	&.-link {
+		color: $link-color;
+		text-decoration: underline;
+
+		.tify-page-name > span {
+			color: inherit;
+		}
+	}
+
 	p {
 		margin: 0;
 	}
