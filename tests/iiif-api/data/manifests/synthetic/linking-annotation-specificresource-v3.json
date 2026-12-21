@@ -1,0 +1,272 @@
+{
+	"@context": "http://iiif.io/api/presentation/3/context.json",
+	"id": "http://localhost/linking-annotation-v3",
+	"type": "Manifest",
+	"label": {
+		"en": ["Test Manifest: Linking Annotations"]
+	},
+	"summary": {
+		"en": ["A test manifest demonstrating annotations that link between canvases"]
+	},
+	"items": [
+		{
+			"id": "http://localhost/linking-annotation-v3/canvas-001",
+			"type": "Canvas",
+			"label": { "none": ["001"] },
+			"height": 1000,
+			"width": 800,
+			"items": [
+				{
+					"id": "http://localhost/linking-annotation-v3/canvas-001/page",
+					"type": "AnnotationPage",
+					"items": [
+						{
+							"id": "http://localhost/linking-annotation-v3/canvas-001/image",
+							"type": "Annotation",
+							"motivation": "painting",
+							"body": {
+								"id": "http://localhost/images/canvas-001/800,1000/0/default.jpg",
+								"type": "Image",
+								"format": "image/jpeg",
+								"height": 1000,
+								"width": 800
+							},
+							"target": "http://localhost/linking-annotation-v3/canvas-001"
+						}
+					]
+				}
+			],
+			"annotations": [
+				{
+					"id": "http://localhost/linking-annotation-v3/canvas-001/annotations",
+					"type": "AnnotationPage",
+					"label": {
+						"en": ["Page linking"]
+					},
+					"items": [
+						{
+							"id": "http://localhost/linking-annotation-v3/canvas-001/link-to-page-3",
+							"type": "Annotation",
+							"label": {
+								"en": ["To page 3"]
+							},
+							"motivation": "linking",
+							"body": [
+								{
+									"type": "TextualBody",
+									"language": "en",
+									"format": "text/plain",
+									"value": "Link to page 3"
+								},
+								{
+									"type": "SpecificResource",
+									"source": {
+										"id": "http://localhost/linking-annotation-v3/canvas-003",
+										"type": "Canvas",
+										"partOf": [
+											{
+												"id": "http://localhost/linking-annotation-v3",
+												"type": "Manifest"
+											}
+										]
+									}
+								}
+							],
+							"target": "http://localhost/linking-annotation-v3/canvas-001#xywh=0,0,800,1000"
+						},
+						{
+							"id": "http://localhost/linking-annotation-v3/canvas-001/link-to-page-4",
+							"type": "Annotation",
+							"label": {
+								"en": ["To page 4"]
+							},
+							"motivation": "linking",
+							"body": [
+								{
+									"type": "TextualBody",
+									"language": "en",
+									"format": "text/html",
+									"value": "<p>Link to page 4</p>"
+								},
+								{
+									"type": "SpecificResource",
+									"source": {
+										"id": "http://localhost/linking-annotation-v3/canvas-004",
+										"type": "Canvas",
+										"partOf": [
+											{
+												"id": "http://localhost/linking-annotation-v3",
+												"type": "Manifest"
+											}
+										]
+									}
+								}
+							],
+							"target": "http://localhost/linking-annotation-v3/canvas-001#xywh=0,0,800,1000"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "http://localhost/linking-annotation-v3/canvas-002",
+			"type": "Canvas",
+			"label": { "none": ["002"] },
+			"height": 1000,
+			"width": 800,
+			"items": [
+				{
+					"id": "http://localhost/linking-annotation-v3/canvas-002/page",
+					"type": "AnnotationPage",
+					"items": [
+						{
+							"id": "http://localhost/linking-annotation-v3/canvas-002/image",
+							"type": "Annotation",
+							"motivation": "painting",
+							"body": {
+								"id": "http://localhost/images/canvas-002/800,1000/0/default.jpg",
+								"type": "Image",
+								"format": "image/jpeg",
+								"height": 1000,
+								"width": 800
+							},
+							"target": "http://localhost/linking-annotation-v3/canvas-002"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "http://localhost/linking-annotation-v3/canvas-003",
+			"type": "Canvas",
+			"label": { "none": ["003"] },
+			"height": 1000,
+			"width": 800,
+			"items": [
+				{
+					"id": "http://localhost/linking-annotation-v3/canvas-003/page",
+					"type": "AnnotationPage",
+					"items": [
+						{
+							"id": "http://localhost/linking-annotation-v3/canvas-003/image",
+							"type": "Annotation",
+							"motivation": "painting",
+							"body": {
+								"id": "http://localhost/images/canvas-003/800,1000/0/default.jpg",
+								"type": "Image",
+								"format": "image/jpeg",
+								"height": 1000,
+								"width": 800
+							},
+							"target": "http://localhost/linking-annotation-v3/canvas-003"
+						}
+					]
+				}
+			],
+			"annotations": [
+				{
+					"id": "http://localhost/linking-annotation-v3/canvas-003/annotations",
+					"type": "AnnotationPage",
+					"label": {
+						"en": ["Page linking"]
+					},
+					"items": [
+						{
+							"id": "http://localhost/linking-annotation-v3/canvas-003/link-to-page-1",
+							"type": "Annotation",
+							"label": {
+								"en": ["To page 1"]
+							},
+							"motivation": "linking",
+							"body": [
+								{
+									"type": "TextualBody",
+									"language": "en",
+									"format": "text/plain",
+									"value": "Link to page 1"
+								},
+								{
+									"type": "SpecificResource",
+									"source": {
+										"id": "http://localhost/linking-annotation-v3/canvas-001",
+										"type": "Canvas",
+										"partOf": [
+											{
+												"id": "http://localhost/linking-annotation-v3",
+												"type": "Manifest"
+											}
+										]
+									}
+								}
+							],
+							"target": "http://localhost/linking-annotation-v3/canvas-003#xywh=0,0,800,1000"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "http://localhost/linking-annotation-v3/canvas-004",
+			"type": "Canvas",
+			"label": { "none": ["004"] },
+			"height": 1000,
+			"width": 800,
+			"items": [
+				{
+					"id": "http://localhost/linking-annotation-v3/canvas-004/page",
+					"type": "AnnotationPage",
+					"items": [
+						{
+							"id": "http://localhost/linking-annotation-v3/canvas-004/image",
+							"type": "Annotation",
+							"motivation": "painting",
+							"body": {
+								"id": "http://localhost/images/canvas-004/800,1000/0/default.jpg",
+								"type": "Image",
+								"format": "image/jpeg",
+								"height": 1000,
+								"width": 800
+							},
+							"target": "http://localhost/linking-annotation-v3/canvas-004"
+						}
+					]
+				}
+			],
+			"annotations": [
+				{
+					"id": "http://localhost/linking-annotation-v3/canvas-004/annotations",
+					"type": "AnnotationPage",
+					"label": {
+						"en": ["Page linking"]
+					},
+					"items": [
+						{
+							"id": "http://localhost/linking-annotation-v3/canvas-004/link-to-page-2",
+							"type": "Annotation",
+							"label": {
+								"en": ["To page 2"]
+							},
+							"motivation": "linking",
+							"body": [
+								{
+									"type": "SpecificResource",
+									"source": {
+										"id": "http://localhost/linking-annotation-v3/canvas-002",
+										"type": "Canvas",
+										"partOf": [
+											{
+												"id": "http://localhost/linking-annotation-v3",
+												"type": "Manifest"
+											}
+										]
+									}
+								}
+							],
+							"target": "http://localhost/linking-annotation-v3/canvas-004#xywh=0,0,800,1000"
+						}
+					]
+				}
+			]
+		}
+	]
+}

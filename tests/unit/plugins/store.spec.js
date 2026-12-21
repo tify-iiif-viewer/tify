@@ -1,8 +1,14 @@
+import { vi } from 'vitest';
+
 import store from '../../../src/plugins/store';
 
 import manifest from '../../iiif-api/data/manifests/gdz-PPN857449303.json';
 import manifestWithFoldout from '../../iiif-api/data/iiif-cookbook/recipe/0035-foldouts/manifest.json';
 import manifestWithStartCanvas from '../../iiif-api/data/manifests/bl-vdc_00000004216E.json';
+import xmlManifest from '../../iiif-api/data/manifests/gdz-PPN235181684_0029.json';
+import linkedManifestV3 from '../../iiif-api/data/manifests/synthetic/linking-annotation-specificresource-v3.json';
+import linkedManifestV2 from '../../iiif-api/data/manifests/synthetic/linking-annotation-specificresource-v2.json';
+import annotationList from '../../iiif-api/data/annotation-lists/gdz-PPN235181684_0029-00000001.json';
 
 const app1 = { config: { globalProperties: {} } };
 store.install(app1, {
@@ -22,6 +28,44 @@ const store2 = app2.config.globalProperties.$store;
 const app3 = { config: { globalProperties: {} } };
 store.install(app3, { manifest: store.convertManifest(manifestWithStartCanvas) });
 const store3 = app3.config.globalProperties.$store;
+
+function createStore(testManifest, pages) {
+	const testApp = { config: { globalProperties: {} } };
+
+	store.install(testApp, {
+		manifest: store.convertManifest(testManifest),
+		options: {
+			language: 'en',
+			pageLabelFormat: 'P : L',
+			pages,
+			translationsDirUrl: '',
+		},
+	});
+
+	return testApp.config.globalProperties.$store;
+}
+
+async function loadAnnotations(testStore, page) {
+	testStore.loadAnnotations();
+	await vi.waitFor(() => expect(testStore.annotationsAvailable).toEqual(true));
+	return testStore.annotations[page];
+}
+
+const specificResourceManifestV2 = structuredClone(linkedManifestV2);
+specificResourceManifestV2.sequences[0].canvases[0].otherContent[0].resources.push({
+	'@id': 'http://localhost/linking-annotation-v2/canvas-001/specific-resource',
+	'@type': 'oa:Annotation',
+	motivation: 'oa:linking',
+	resource: {
+		'@id': 'http://localhost/linking-annotation-v2/canvas-001/specific-resource/1',
+		'@type': 'oa:SpecificResource',
+		full: {
+			'@id': 'http://localhost/linking-annotation-v2/canvas-002',
+			'@type': 'sc:Canvas',
+		},
+	},
+	on: 'http://localhost/linking-annotation-v2/canvas-001',
+});
 
 describe('getStartPages', () => {
 	it('returns page 1 if startCanvas is not set', () => {
@@ -222,5 +266,66 @@ describe('getFacingPage', () => {
 
 	it('returns 0 for a verso last page', () => {
 		expect(store2.getFacingPage(9)).toBe(0);
+	});
+});
+
+describe('loadAnnotations', () => {
+	beforeEach(() => {
+		vi.stubGlobal('fetch', vi.fn());
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('links annotation text to the canvas it references', async () => {
+		const annotations = await loadAnnotations(createStore(linkedManifestV3, [1]), 1);
+
+		expect(annotations[0].html).toEqual('Link to page 3');
+		expect(annotations[0].targetPage).toEqual(3);
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it('keeps block-level annotation markup', async () => {
+		const annotations = await loadAnnotations(createStore(linkedManifestV3, [1]), 1);
+		await vi.waitFor(() => expect(annotations[1]).toBeDefined());
+
+		expect(annotations[1].html).toEqual('<p>Link to page 4</p>');
+		expect(annotations[1].targetPage).toEqual(4);
+	});
+
+	it('keeps links without text, their label is rendered by the view', async () => {
+		const annotations = await loadAnnotations(createStore(linkedManifestV3, [4]), 4);
+
+		expect(annotations[0].html).toEqual('');
+		expect(annotations[0].targetPage).toEqual(2);
+	});
+
+	it('links canvas bodies of IIIF 2 manifests', async () => {
+		const annotations = await loadAnnotations(createStore(linkedManifestV2, [1]), 1);
+
+		expect(annotations[0].html).toEqual('');
+		expect(annotations[0].targetPage).toEqual(2);
+	});
+
+	it('does not request IIIF 2 specific resources as text', async () => {
+		const annotations = await loadAnnotations(createStore(specificResourceManifestV2, [1]), 1);
+
+		expect(annotations[1]).toBeUndefined();
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it('loads text resources referenced by IIIF 2 annotations', async () => {
+		const text = 'Text of the annotation resource';
+		vi.stubGlobal('fetch', vi.fn(async () => ({
+			ok: true,
+			json: async () => structuredClone(annotationList),
+			text: async () => text,
+		})));
+
+		const annotations = await loadAnnotations(createStore(structuredClone(xmlManifest), [1]), 1);
+
+		expect(annotations[0].html).toEqual(text);
+		expect(fetch.mock.calls[1][0]).toContain('00000001.xml');
 	});
 });
