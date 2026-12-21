@@ -1,0 +1,303 @@
+{
+	"@context": "http://iiif.io/api/presentation/3/context.json",
+	"id": "http://example.org/manifests/synthetic/image-api-selector-v3.json",
+	"type": "Manifest",
+	"label": {
+		"en": [
+			"Image API Selector (synthetic)"
+		]
+	},
+	"items": [
+		{
+			"id": "http://example.org/manifests/synthetic/canvas/1",
+			"type": "Canvas",
+			"label": {
+				"en": [
+					"Rotation 350"
+				]
+			},
+			"width": 4032,
+			"height": 3024,
+			"items": [
+				{
+					"id": "http://example.org/manifests/synthetic/page/1",
+					"type": "AnnotationPage",
+					"items": [
+						{
+							"id": "http://example.org/manifests/synthetic/annotation/1",
+							"type": "Annotation",
+							"motivation": "painting",
+							"body": {
+								"id": "http://example.org/manifests/synthetic/body/1",
+								"type": "SpecificResource",
+								"source": {
+									"id": "http://example.org/iiif/1/full/max/0/default.jpg",
+									"type": "Image",
+									"format": "image/jpeg",
+									"width": 4032,
+									"height": 3024,
+									"service": [
+										{
+											"id": "http://example.org/iiif/1",
+											"type": "ImageService3",
+											"profile": "level1"
+										}
+									]
+								},
+								"selector": {
+									"type": "ImageApiSelector",
+									"rotation": "350"
+								}
+							},
+							"target": "http://example.org/manifests/synthetic/canvas/1"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "http://example.org/manifests/synthetic/canvas/2",
+			"type": "Canvas",
+			"label": {
+				"en": [
+					"Rotation 45"
+				]
+			},
+			"width": 4032,
+			"height": 3024,
+			"items": [
+				{
+					"id": "http://example.org/manifests/synthetic/page/2",
+					"type": "AnnotationPage",
+					"items": [
+						{
+							"id": "http://example.org/manifests/synthetic/annotation/2",
+							"type": "Annotation",
+							"motivation": "painting",
+							"body": {
+								"id": "http://example.org/manifests/synthetic/body/2",
+								"type": "SpecificResource",
+								"source": {
+									"id": "http://example.org/iiif/1/full/max/0/default.jpg",
+									"type": "Image",
+									"format": "image/jpeg",
+									"width": 4032,
+									"height": 3024,
+									"service": [
+										{
+											"id": "http://example.org/iiif/1",
+											"type": "ImageService3",
+											"profile": "level1"
+										}
+									]
+								},
+								"selector": {
+									"type": "ImageApiSelector",
+									"rotation": "45"
+								}
+							},
+							"target": "http://example.org/manifests/synthetic/canvas/2"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "http://example.org/manifests/synthetic/canvas/3",
+			"type": "Canvas",
+			"label": {
+				"en": [
+					"Rotation 350 with target"
+				]
+			},
+			"width": 8000,
+			"height": 6546,
+			"items": [
+				{
+					"id": "http://example.org/manifests/synthetic/page/3",
+					"type": "AnnotationPage",
+					"items": [
+						{
+							"id": "http://example.org/manifests/synthetic/annotation/3",
+							"type": "Annotation",
+							"motivation": "painting",
+							"body": {
+								"id": "http://example.org/manifests/synthetic/body/3",
+								"type": "SpecificResource",
+								"source": {
+									"id": "http://example.org/iiif/1/full/max/0/default.jpg",
+									"type": "Image",
+									"format": "image/jpeg",
+									"width": 4032,
+									"height": 3024,
+									"service": [
+										{
+											"id": "http://example.org/iiif/1",
+											"type": "ImageService3",
+											"profile": "level1"
+										}
+									]
+								},
+								"selector": {
+									"type": "ImageApiSelector",
+									"rotation": "350"
+								}
+							},
+							"target": "http://example.org/manifests/synthetic/canvas/3#xywh=0,0,8000,6546"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "http://example.org/manifests/synthetic/canvas/4",
+			"type": "Canvas",
+			"label": {
+				"en": [
+					"URI source"
+				]
+			},
+			"width": 4032,
+			"height": 3024,
+			"items": [
+				{
+					"id": "http://example.org/manifests/synthetic/page/4",
+					"type": "AnnotationPage",
+					"items": [
+						{
+							"id": "http://example.org/manifests/synthetic/annotation/4",
+							"type": "Annotation",
+							"motivation": "painting",
+							"body": {
+								"id": "http://example.org/manifests/synthetic/body/4",
+								"type": "SpecificResource",
+								"source": "http://example.org/iiif/1/full/4032,3024/0/default.jpg",
+								"selector": {
+									"type": "ImageApiSelector",
+									"rotation": "90"
+								}
+							},
+							"target": "http://example.org/manifests/synthetic/canvas/4"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "http://example.org/manifests/synthetic/canvas/5",
+			"type": "Canvas",
+			"label": {
+				"en": [
+					"Mirror"
+				]
+			},
+			"width": 4032,
+			"height": 3024,
+			"items": [
+				{
+					"id": "http://example.org/manifests/synthetic/page/5",
+					"type": "AnnotationPage",
+					"items": [
+						{
+							"id": "http://example.org/manifests/synthetic/annotation/5",
+							"type": "Annotation",
+							"motivation": "painting",
+							"body": {
+								"id": "http://example.org/manifests/synthetic/body/5",
+								"type": "SpecificResource",
+								"source": {
+									"id": "http://example.org/iiif/1/full/max/0/default.jpg",
+									"type": "Image",
+									"format": "image/jpeg",
+									"width": 4032,
+									"height": 3024,
+									"service": [
+										{
+											"id": "http://example.org/iiif/1",
+											"type": "ImageService3",
+											"profile": "level1"
+										}
+									]
+								},
+								"selector": {
+									"type": "ImageApiSelector",
+									"rotation": "!90"
+								}
+							},
+							"target": "http://example.org/manifests/synthetic/canvas/5"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "http://example.org/manifests/synthetic/canvas/6",
+			"type": "Canvas",
+			"label": {
+				"en": [
+					"Target without rotation"
+				]
+			},
+			"width": 1000,
+			"height": 500,
+			"items": [
+				{
+					"id": "http://example.org/manifests/synthetic/page/6",
+					"type": "AnnotationPage",
+					"items": [
+						{
+							"id": "http://example.org/manifests/synthetic/annotation/6",
+							"type": "Annotation",
+							"motivation": "painting",
+							"body": {
+								"id": "http://example.org/iiif/1/full/max/0/default.jpg",
+								"type": "Image",
+								"format": "image/jpeg",
+								"width": 4032,
+								"height": 3024,
+								"service": [
+									{
+										"id": "http://example.org/iiif/1",
+										"type": "ImageService3",
+										"profile": "level1"
+									}
+								]
+							},
+							"target": "http://example.org/manifests/synthetic/canvas/6#xywh=100,200,300,400"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "http://example.org/manifests/synthetic/canvas/7",
+			"type": "Canvas",
+			"label": {
+				"en": [
+					"Plain image URI"
+				]
+			},
+			"width": 400,
+			"height": 200,
+			"items": [
+				{
+					"id": "http://example.org/manifests/synthetic/page/7",
+					"type": "AnnotationPage",
+					"items": [
+						{
+							"id": "http://example.org/manifests/synthetic/annotation/7",
+							"type": "Annotation",
+							"motivation": "painting",
+							"body": {
+								"id": "http://example.org/manifests/synthetic/body/7",
+								"type": "SpecificResource",
+								"source": "http://example.org/images/400,200/0/plain.jpg"
+							},
+							"target": "http://example.org/manifests/synthetic/canvas/7"
+						}
+					]
+				}
+			]
+		}
+	]
+}

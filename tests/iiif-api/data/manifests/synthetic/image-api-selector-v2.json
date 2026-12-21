@@ -1,0 +1,49 @@
+{
+	"@context": "http://iiif.io/api/presentation/2/context.json",
+	"@id": "http://example.org/manifests/synthetic/image-api-selector-v2.json",
+	"@type": "sc:Manifest",
+	"label": "Image API Selector (Presentation 2)",
+	"sequences": [
+		{
+			"@id": "http://example.org/manifests/synthetic/sequence",
+			"@type": "sc:Sequence",
+			"canvases": [
+				{
+					"@id": "http://example.org/manifests/synthetic/canvas/1",
+					"@type": "sc:Canvas",
+					"label": "1",
+					"width": 3024,
+					"height": 4032,
+					"images": [
+						{
+							"@id": "http://example.org/manifests/synthetic/annotation/1",
+							"@type": "oa:Annotation",
+							"motivation": "sc:painting",
+							"on": "http://example.org/manifests/synthetic/canvas/1",
+							"resource": {
+								"@id": "http://example.org/manifests/synthetic/body/1",
+								"@type": "oa:SpecificResource",
+								"full": {
+									"@id": "http://example.org/iiif/1/full/max/0/default.jpg",
+									"@type": "dctypes:Image",
+									"format": "image/jpeg",
+									"width": 4032,
+									"height": 3024,
+									"service": {
+										"@context": "http://iiif.io/api/image/2/context.json",
+										"@id": "http://example.org/iiif/1",
+										"profile": "http://iiif.io/api/image/2/level2.json"
+									}
+								},
+								"selector": {
+									"@type": "iiif:ImageApiSelector",
+									"rotation": "90"
+								}
+							}
+						}
+					]
+				}
+			]
+		}
+	]
+}
