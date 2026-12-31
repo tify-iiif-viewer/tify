@@ -7,6 +7,8 @@ import { parseCoordinatesString } from '../modules/parsing';
 import { createPromise } from '../modules/promise';
 import { isValidPagesArray, isValidUrl } from '../modules/validation';
 
+export const manifestParseError = 'Error parsing the IIIF Presentation manifest';
+
 function convertManifest(originalManifest) {
 	// For IIIF 2: Some properties are erroneously converted, save for later
 	const {
@@ -699,9 +701,8 @@ function Store(args = {}) {
 						return promise;
 					}
 
-					const errorMessage = 'Please provide a valid IIIF Presentation API manifest';
-					store.addError(errorMessage);
-					promise.reject(errorMessage);
+					store.addError(manifestParseError);
+					promise.reject(manifestParseError);
 					return promise;
 				},
 				(error) => {

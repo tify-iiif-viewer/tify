@@ -51,3 +51,32 @@ describe('setLanguage', () => {
 		}
 	});
 });
+
+describe('manifest errors', () => {
+	it('translates a parse error even when the translation arrives later', async () => {
+		const wrapper = mount(App, {
+			global: {
+				plugins: [[api, { instance: {} }], i18n, store],
+			},
+			props: { readyPromise: {} },
+		});
+		const { vm } = wrapper;
+		vm.$store.clearErrors();
+		vm.$store.options = { ...defaultOptions, language: 'en', translationsDirUrl: 'translations' };
+		vm.$store.fetchJson = async () => ({ type: 'Canvas' });
+
+		const message = 'Error parsing the IIIF Presentation manifest';
+		await expect(vm.$store.loadManifest('/manifest')).rejects.toBe(message);
+		const errors = wrapper.get('.tify-error-messages');
+		expect(errors.text()).toBe(message);
+
+		vm.$store.fetchJson = async () => ({ [message]: 'Test translation' });
+		await vm.setLanguage('de');
+		expect(errors.text()).toBe('Test translation');
+
+		vm.$store.fetchJson = async () => ({});
+		await vm.setLanguage('fr');
+		expect(errors.text()).toBe(message);
+		wrapper.unmount();
+	});
+});

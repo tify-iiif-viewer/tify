@@ -22,6 +22,7 @@
 	"Dismiss": "关闭",
 	"Document": "文档",
 	"Documentation": "文档说明",
+	"Error parsing the IIIF Presentation manifest": "无法解析 IIIF Presentation 清单",
 	"Exit fullscreen": "退出全屏",
 	"Expand": "展开",
 	"Expand all": "全部展开",
