@@ -1,5 +1,6 @@
 <script>
 import { createPromise } from './modules/promise';
+import { manifestParseError } from './plugins/store';
 
 export default {
 	props: {
@@ -82,6 +83,11 @@ export default {
 		window.removeEventListener('popstate', this.$store.initOptions);
 	},
 	methods: {
+		formatError(error) {
+			return error === manifestParseError
+				? this.$translate('Error parsing the IIIF Presentation manifest')
+				: error;
+		},
 		setLanguage(language) {
 			const promise = createPromise();
 
@@ -200,7 +206,7 @@ export default {
 					v-for="error in $store.errors"
 					:key="error"
 				>
-					{{ error }}
+					{{ formatError(error) }}
 				</p>
 			</div>
 		</section>

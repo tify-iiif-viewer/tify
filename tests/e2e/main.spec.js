@@ -12,7 +12,7 @@ describe('Main', () => {
 		cy.on('uncaught:exception', () => false);
 
 		cy.visit(`/?manifest=${Cypress.expose('iiifApiUrl')}/manifests/invalid.json`);
-		cy.contains('Please provide a valid IIIF Presentation API manifest');
+		cy.contains('Error parsing the IIIF Presentation manifest');
 	});
 
 	it('checks the manifest (invalid JSON)', () => {
